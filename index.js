@@ -1,10 +1,9 @@
 import dotenv from "dotenv";
 dotenv.config();
-import { app } from "./app.js";
-import express from "express";
-import connectDB from "./database/connect.js";
+import { app } from "./src/app.js";
+import connectMongoDB from "./src/database/connect-mongo.js";
 
-connectDB()
+connectMongoDB()
   .then(() => {
     app.listen(process.env.PORT, () => {
       console.log(
