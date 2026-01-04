@@ -11,11 +11,11 @@ const wallpaperFetch = asyncHandler(async (req, res, _) => {
   const { category } = req.query;
 
   if (category) {
-    const categorydata = await Category.find({ name: category });
+    const categorydata = await Category.findOne({ name: category });
     wallpapers = await Wallpaper.find({ categoryID: categorydata });
   }
   else {
-    wallpapers = await Wallpaper.find({});
+    wallpapers = await Wallpaper.find({}).sort({ _id: -1 });
   }
 
   if (wallpapers) {
