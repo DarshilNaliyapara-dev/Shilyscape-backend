@@ -20,8 +20,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
             new ApiResponse(404, { message: "Category not found" })
         );
     }
-
-    // 3. Create Wallpaper
+    
     const newWallpaper = await Wallpaper.create({
         imgLink: url,
         categoryID: categoryData._id,
