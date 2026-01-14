@@ -54,9 +54,27 @@ const registerUser = asyncHandler(async (req, res, _) => {
         throw new ApiError(500, "Somethig Went wrong while registring user");
     }
 
-    return res
-        .status(201)
-        .json(new ApiResponse(200, "User Registered Successfully", createduser));
+    const { accessToken, refreshToken } = await generateAccesandRefreshTokens(
+        user._id
+    );
+
+    const options = {
+        httpOnly: true,
+        secure: true,
+    };
+
+    if (user) {
+        res
+            .status(200)
+            .cookie("AccessToken", accessToken, options)
+            .cookie("RefreshToken", refreshToken, options)
+            .json(
+                new ApiResponse(200, {
+                    message: "registered user",
+                    accessToken: accessToken,
+                })
+            );
+    }
 });
 
 const loginUser = asyncHandler(async (req, res, _) => {
@@ -226,7 +244,7 @@ const accessTokenRefresh = asyncHandler(async (req, res, _) => {
 const getCurrentUser = asyncHandler(async (req, res, _) => {
     return res
         .status(200)
-        .json(new ApiResponse(200,req.user));
+        .json(new ApiResponse(200, req.user));
 });
 
 export {
