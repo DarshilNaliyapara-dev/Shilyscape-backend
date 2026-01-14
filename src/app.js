@@ -22,9 +22,8 @@ app.use(
   })
 );
 app.use(express.static("public"));
-app.use(cookirParser()); // <--- CRITICAL: allows req.cookies to work
+app.use(cookirParser());
 
-app.use(express.json());
 app.use("/api/v1", wallpaperRoute);
 app.use("/api/v1/auth", userRoute);
 
