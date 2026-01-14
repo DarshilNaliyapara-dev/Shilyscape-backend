@@ -6,7 +6,7 @@ import cors from 'cors';
 
 const app = express();
 app.use(cors({
-  origin: ['http://localhost:3000', 'https://wallpaper-carousel-production.up.railway.app'],
+  origin: ['https://shilyscape.vercel.app', 'https://wallpaper-carousel-production.up.railway.app'],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true
 }));
