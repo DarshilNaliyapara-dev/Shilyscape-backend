@@ -8,11 +8,12 @@ const WallpaperSchema = new mongoose.Schema(
             unique: true,
             index: true,
         },
-        "categoryID":{
+        "categoryID": {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Category",
         }
-    }
+    },
+    { timestamps: true }
 );
 
 export const Wallpaper = mongoose.model("Wallpaper", WallpaperSchema);

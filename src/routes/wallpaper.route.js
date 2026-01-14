@@ -5,11 +5,11 @@ import {
 } from "../controllers/wallpaper-fetch.controller.js";
 import { wallpaperUpload } from "../controllers/wallpaper-upload.controller.js";
 
-const router = Router();
+const wallpaperRoute = Router();
 
-router.route("/wallpapers")
+wallpaperRoute.route("/wallpapers")
     .get(wallpaperFetch)
     .post(wallpaperUpload);
-router.route("/categories").get(categoryData);
+wallpaperRoute.route("/categories").get(categoryData);
 
-export default router;
+export default wallpaperRoute;
