@@ -59,7 +59,8 @@ const registerUser = asyncHandler(async (req, res, _) => {
     const options = {
         httpOnly: true,
         secure: true,
-        sameSite: "none"
+        sameSite: "none",
+        path:"/"
     };
 
     if (user) {
@@ -104,7 +105,8 @@ const loginUser = asyncHandler(async (req, res, _) => {
     const options = {
         httpOnly: true,
         secure: true,
-        sameSite: "none"
+        sameSite: "none",
+        path: "/"
     };
     const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
 
@@ -135,6 +137,8 @@ const logoutUser = asyncHandler(async (req, res, _) => {
     const options = {
         httpOnly: true,
         secure: true,
+        path: "/",
+        sameSite: "none"
     };
 
     return res
