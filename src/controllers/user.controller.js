@@ -59,6 +59,7 @@ const registerUser = asyncHandler(async (req, res, _) => {
     const options = {
         httpOnly: true,
         secure: true,
+        sameSite: "none"
     };
 
     if (user) {
@@ -103,6 +104,7 @@ const loginUser = asyncHandler(async (req, res, _) => {
     const options = {
         httpOnly: true,
         secure: true,
+        sameSite: "none"
     };
     const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
 

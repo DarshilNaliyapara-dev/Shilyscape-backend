@@ -10,7 +10,7 @@ import userRoute from "./routes/user.route.js";
 const app = express();
 
 app.use(helmet());
-
+app.set('trust proxy', 1);
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN,
@@ -25,7 +25,9 @@ const limiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: "Too many requests from this IP, please try again after 15 minutes",
+  validate: { xForwardedForHeader: false }
 });
+
 app.use(limiter);
 
 app.use(express.json({ limit: "16kb" }));
