@@ -4,18 +4,11 @@ import jwt from "jsonwebtoken";
 
 const UserSchema = new mongoose.Schema(
   {
-    userName: {
-      type: String,
-      required: true,
-      min: [3, "Enter longer UserName min is 3 ,got {VALUE}"],
-      max: [12],
-      unique: true,
-      index: true,
-      trim: true,
-      lowercase: true,
-    },
     displayName: {
       type: String,
+      required: true,
+      min: [3, "Enter longer Name min is 3 ,got {VALUE}"],
+      max: [20],
       trim: true,
       index: true,
     },
@@ -57,7 +50,6 @@ UserSchema.methods.generateAccessToken = async function () {
     {
       _id: this._id,
       email: this.email,
-      username: this.userName,
     },
     process.env.ACCESS_TOKEN_SECRET,
     {

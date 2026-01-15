@@ -14,35 +14,33 @@ const generateAccesandRefreshTokens = async (userId) => {
         await user.save({ validateBeforeSave: false });
         return { accessToken, refreshToken };
     } catch (error) {
-        return json(new ApiError(500, "Failed to generate tokens"));
+        throw new ApiError(500, "Something went wrong while generating refresh and access token");
     }
 };
 
 const registerUser = asyncHandler(async (req, res, _) => {
-    const { userName, email, password, displayName } = req.body;
+    const { email, password, displayName } = req.body;
 
     if (
-        [userName, email, password, displayName].some(
+        [email, password, displayName].some(
             (fields) => fields?.trim() === ""
         )
     ) {
         throw new ApiError(400, "All fields are required!");
     }
     const existornot = await User.findOne({
-        $or: [{ userName }, { email }],
+        $or: [{ email }],
     });
 
     if (existornot) {
-        return res
-            .status(409)
-            .json(new ApiResponse(409, "User with this name or email already exist"));
+        return res.status(409)
+            .json({message:"User with this email already exist"});
     }
 
     const user = await User.create({
-        userName,
+        displayName,
         email,
         password,
-        displayName,
         avatarUrl: ""
     });
 
@@ -66,10 +64,11 @@ const registerUser = asyncHandler(async (req, res, _) => {
     if (user) {
         res
             .status(200)
-            .cookie("AccessToken", accessToken, options)
-            .cookie("RefreshToken", refreshToken, options)
+            .cookie("accessToken", accessToken, options)
+            .cookie("refreshToken", refreshToken, options)
             .json(
                 new ApiResponse(200, {
+                    user: createduser,
                     message: "registered user",
                     accessToken: accessToken,
                 })
@@ -78,11 +77,11 @@ const registerUser = asyncHandler(async (req, res, _) => {
 });
 
 const loginUser = asyncHandler(async (req, res, _) => {
-    const { userName, email, password } = req.body;
-    if (!userName && !email) {
-        throw new ApiError(400, "Username or Email required!");
+    const { email, password } = req.body;
+    if (!email) {
+        throw new ApiError(400, "Email required!");
     }
-    const user = await User.findOne({ $or: [{ email }, { userName }] });
+    const user = await User.findOne({ $or: [{ email }] })
 
     if (!user) {
         return res.status(404).json({
@@ -105,14 +104,16 @@ const loginUser = asyncHandler(async (req, res, _) => {
         httpOnly: true,
         secure: true,
     };
+    const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
 
     if (user) {
         res
             .status(200)
-            .cookie("AccessToken", accessToken, options)
-            .cookie("RefreshToken", refreshToken, options)
+            .cookie("accessToken", accessToken, options)
+            .cookie("refreshToken", refreshToken, options)
             .json(
                 new ApiResponse(200, {
+                    user: loggedInUser,
                     message: "Login Successfull!!!",
                     accessToken: accessToken,
                 })
@@ -136,8 +137,8 @@ const logoutUser = asyncHandler(async (req, res, _) => {
 
     return res
         .status(200)
-        .clearCookie("AccessToken", options)
-        .clearCookie("RefreshToken", options)
+        .clearCookie("accessToken", options)
+        .clearCookie("refreshToken", options)
         .json(
             new ApiResponse(200, {
                 message: "Logout Successfull!!!",
@@ -161,7 +162,6 @@ const updateUser = asyncHandler(async (req, res, _) => {
         let avatar = await uploadOnCloudinary(avatarLocalPath);
 
         const updatedFields = {
-            userName: data.userName || user.userName,
             displayName: data.displayName || user.displayName,
             avatarUrl: avatar?.url || user.avatarUrl,
         };

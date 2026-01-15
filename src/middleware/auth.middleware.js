@@ -7,7 +7,7 @@ import jwt from "jsonwebtoken";
 export const Auth = asyncHandler(async (req, res, next) => {
   try {
     const token =
-      req.cookies?.AccessToken ||
+      req.cookies?.accessToken ||
       req.header("Authorization")?.replace("Bearer", "").trim();
     if (!token) {
       return res.status(401).json(new ApiResponse(401, "Unauthorized Request!!"));
@@ -18,11 +18,11 @@ export const Auth = asyncHandler(async (req, res, next) => {
     );
 
     if (!user) {
-      throw new ApiResponse(401, "Invalid Access Token");
+      throw new ApiError(401, "Invalid Access Token");
     }
     req.user = user;
     next();
   } catch (error) {
-    throw new ApiResponse(401, error?.message || "invalid Accesstoken");
+    throw new ApiError(401, error?.message || "invalid Accesstoken");
   }
 });
