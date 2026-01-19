@@ -34,19 +34,18 @@ const registerUser = asyncHandler(async (req, res, _) => {
 
     if (existornot) {
         return res.status(409)
-            .json({message:"User with this email already exist"});
+            .json({ message: "User with this email already exist" });
     }
 
     const user = await User.create({
+        userName,
         displayName,
         email,
         password,
         avatarUrl: ""
     });
 
-    const createduser = await User.findById(user._id).select(
-        "-password -refreshToken"
-    );
+    const createduser = await User.findById(user._id);
 
     if (!createduser) {
         throw new ApiError(500, "Somethig Went wrong while registring user");
@@ -60,7 +59,7 @@ const registerUser = asyncHandler(async (req, res, _) => {
         httpOnly: true,
         secure: true,
         sameSite: "none",
-        path:"/"
+        path: "/"
     };
 
     if (user) {
@@ -108,7 +107,7 @@ const loginUser = asyncHandler(async (req, res, _) => {
         sameSite: "none",
         path: "/"
     };
-    const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
+    const loggedInUser = await User.findById(user._id);
 
     if (user) {
         res
@@ -130,7 +129,10 @@ const logoutUser = asyncHandler(async (req, res, _) => {
 
     await User.findByIdAndUpdate(
         id,
-        { $set: { refreshToken: undefined } },
+        {
+            $set: { refreshToken: undefined },
+            $set: { tokenVersion: Date.now() }
+        },
         { new: true }
     );
 
@@ -195,7 +197,7 @@ const updateUser = asyncHandler(async (req, res, _) => {
 const accessTokenRefresh = asyncHandler(async (req, res, _) => {
     try {
         const clientRefreshToken =
-            req.cookies.RefreshToken || req.body.RefreshToken;
+            req.cookies.refreshToken || req.body.refreshToken;
         if (!clientRefreshToken) {
             res.status(401).json(new ApiError(401, "Unauthorized request"));
         }
@@ -233,10 +235,7 @@ const accessTokenRefresh = asyncHandler(async (req, res, _) => {
             .cookie("accessToken", accessToken, options)
             .cookie("refreshToken", refreshToken, options)
             .json(
-                new ApiResponse(200, "Accesstoken Refreshed Successfully", {
-                    accessToken: accessToken,
-                    refreshToken: refreshToken,
-                })
+                new ApiResponse(200, "Accesstoken Refreshed Successfully")
             );
     } catch (error) {
         res
