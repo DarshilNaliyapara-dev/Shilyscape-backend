@@ -11,7 +11,11 @@ const WallpaperSchema = new mongoose.Schema(
         "categoryID": {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Category",
-        }
+        },
+        "tagsID": [{
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Tag",
+        }]
     },
     { timestamps: true }
 );
