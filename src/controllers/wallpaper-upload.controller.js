@@ -10,13 +10,13 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
 
     if (!category || !file || !name) {
         return res.status(400).json(
-            new ApiResponse(400, undefined, "Category, File, Name are required")
+            new ApiResponse(400, null, "Category, File, Name are required")
         );
     }
 
     if (!file.startsWith('data:image/')) {
         return res.status(400).json(
-            new ApiResponse(400, undefined, "Invalid file format. Must be an image.")
+            new ApiResponse(400, null, "Invalid file format. Must be an image.")
         );
     }
 
@@ -25,7 +25,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
 
     if (base64Size > maxSize) {
         return res.status(400).json(
-            new ApiResponse(400, undefined, "File too large. Maximum 10MB allowed.")
+            new ApiResponse(400, null, "File too large. Maximum 10MB allowed.")
         );
     }
 
@@ -34,7 +34,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
 
     if (!allowedTypes.includes(mimeType)) {
         return res.status(400).json(
-            new ApiResponse(400, undefined, "Invalid image type. Only JPEG, PNG, GIF allowed.")
+            new ApiResponse(400, null, "Invalid image type. Only JPEG, PNG, GIF allowed.")
         );
     }
 
@@ -44,7 +44,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
 
     if (!categoryData) {
         return res.status(404).json(
-            new ApiResponse(404, undefined, "Category not found")
+            new ApiResponse(404, null, "Category not found")
         );
     }
 
@@ -52,7 +52,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
 
     if (!cloudinaryResponse || !cloudinaryResponse.url) {
         return res.status(500).json(
-            new ApiResponse(500, undefined, "Failed to upload image to Cloudinary")
+            new ApiResponse(500, null, "Failed to upload image to Cloudinary")
         );
     }
 
@@ -101,7 +101,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
         );
     } else {
         return res.status(500).json(
-            new ApiResponse(500, undefined, "Failed to upload wallpaper to database")
+            new ApiResponse(500, null, "Failed to upload wallpaper to database")
         );
     }
 });

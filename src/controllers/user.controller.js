@@ -130,7 +130,7 @@ const logoutUser = asyncHandler(async (req, res, _) => {
     await User.findByIdAndUpdate(
         id,
         {
-            $set: { refreshToken: undefined },
+            $set: { refreshToken: null },
             $set: { tokenVersion: Date.now() }
         },
         { new: true }
