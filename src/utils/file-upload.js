@@ -1,40 +1,24 @@
-import { v2 as File } from "cloudinary";
-import fs from "fs";
-File.config({
-  cloud_name: process.env.CLOUDINARY_NAME,
+import { v2 as cloudinary } from 'cloudinary';
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
+  api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-const uploadOnCloudinary = async (localFilePath) => {
+export const uploadOnCloudinary = async (base64String) => {
   try {
-    if (!localFilePath || !fs.existsSync(localFilePath)) {
-      console.error("Invalid file path provided:", localFilePath);
-      return null;
-    }
-
-    const response = await File.uploader.upload(localFilePath, {
-      resource_type: "auto",
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_API_SECRET,
-      cloud_name: process.env.CLOUDINARY_NAME,
+    const result = await cloudinary.uploader.upload(base64String, {
+      resource_type: 'image',
+      folder: 'wallpaper-carousel', // optional: organize in folders
     });
-    console.log("File Uploaded to Cloudinary", response.url);
-    if (fs.existsSync(localFilePath) || response.url) {
-      await fs.promises.unlink(localFilePath).catch((err) => {
-        console.error("Error deleting local file:", err);
-      });
-    }
-    return response;
+    
+    return {
+      url: result.secure_url,
+      public_id: result.public_id
+    };
   } catch (error) {
-    console.error("Error uploading file to Cloudinary:", error);
-    if (fs.existsSync(localFilePath)) {
-      await fs.promises.unlink(localFilePath).catch((err) => {
-        console.error("Error deleting local file:", err);
-      });
-    }
+    console.error('Cloudinary upload error:', error);
     return null;
   }
 };
-
-export { uploadOnCloudinary };

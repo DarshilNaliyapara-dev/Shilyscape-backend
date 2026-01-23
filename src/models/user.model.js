@@ -36,6 +36,11 @@ const UserSchema = new mongoose.Schema(
       min: [6, "Password length too short min 6 ,got {VALUE}"],
       max: [12],
     },
+    role: {
+      type: String,
+      enum: ['user', 'moderator', 'admin'],
+      default: 'user'
+    },
     avatarUrl: {
       type: String,
     },
@@ -87,13 +92,13 @@ UserSchema.methods.generateRefreshToken = async function () {
 };
 
 UserSchema.methods.toJSON = function () {
-    const user = this.toObject();
-    
-    delete user.password;
-    delete user.refreshToken;
-    delete user.tokenVersion;
-    
-    return user;
+  const user = this.toObject();
+
+  delete user.password;
+  delete user.refreshToken;
+  delete user.tokenVersion;
+
+  return user;
 }
 
 export const User = mongoose.model("User", UserSchema);

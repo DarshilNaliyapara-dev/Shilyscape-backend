@@ -3,67 +3,105 @@ import { Wallpaper } from "../models/wallpaper.model.js";
 import { Category } from "../models/category.model.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { Tag } from "../models/tag.model.js";
+import { uploadOnCloudinary } from "../utils/file-upload.js";
 
 const wallpaperUpload = asyncHandler(async (req, res, _) => {
-    // 1. Get tags from request body
-    const { category, url, tags } = req.body;
+    const { name, category, file, tags } = req.body;
 
-    if (!category || !url) {
+    if (!category || !file || !name) {
         return res.status(400).json(
-            new ApiResponse(400, { message: "Category and URL are required" })
+            new ApiResponse(400, undefined, "Category, File, Name are required")
         );
     }
 
-    // 2. Find the Main Category (e.g., "Nature", "Anime")
-    // Assuming this must exist beforehand, or you can use the upsert logic here too
+    if (!file.startsWith('data:image/')) {
+        return res.status(400).json(
+            new ApiResponse(400, undefined, "Invalid file format. Must be an image.")
+        );
+    }
+
+    const base64Size = (file.length * 3) / 4;
+    const maxSize = 10 * 1024 * 1024;
+
+    if (base64Size > maxSize) {
+        return res.status(400).json(
+            new ApiResponse(400, undefined, "File too large. Maximum 10MB allowed.")
+        );
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
+    const mimeType = file.split(';')[0].split(':')[1];
+
+    if (!allowedTypes.includes(mimeType)) {
+        return res.status(400).json(
+            new ApiResponse(400, undefined, "Invalid image type. Only JPEG, PNG, GIF allowed.")
+        );
+    }
+
+    const sanitizedName = name.trim().slice(0, 100);
+
     const categoryData = await Category.findOne({ name: category });
 
     if (!categoryData) {
         return res.status(404).json(
-            new ApiResponse(404, { message: "Main Category not found" })
+            new ApiResponse(404, undefined, "Category not found")
         );
     }
 
-    // 3. Process Tags (Check if exists -> Get ID, else Create -> Get ID)
+    const cloudinaryResponse = await uploadOnCloudinary(file);
+
+    if (!cloudinaryResponse || !cloudinaryResponse.url) {
+        return res.status(500).json(
+            new ApiResponse(500, undefined, "Failed to upload image to Cloudinary")
+        );
+    }
+
     let tagObjectIds = [];
 
     if (tags && Array.isArray(tags) && tags.length > 0) {
-        // We use Promise.all to process all tags in parallel
+        const limitedTags = tags.slice(0, 10);
+
         tagObjectIds = await Promise.all(
-            tags.map(async (tagName) => {
-                const cleanName = tagName.trim().toLowerCase(); // Remove extra spaces
+            limitedTags.map(async (tagName) => {
+                const cleanName = tagName.trim().toLowerCase().slice(0, 50);
+
+                if (!/^[a-z0-9-]+$/i.test(cleanName)) {
+                    return null;
+                }
 
                 const tagDoc = await Tag.findOneAndUpdate(
-                    { name: cleanName }, // Search criteria
-                    { name: cleanName }, // Data to insert if not found
+                    { name: cleanName },
+                    { name: cleanName },
                     {
-                        upsert: true, // Logic: Create if not exists
-                        new: true,    // Return the new/found document
+                        upsert: true,
+                        new: true,
                         setDefaultsOnInsert: true
                     }
                 );
                 return tagDoc._id;
             })
         );
+
+        tagObjectIds = tagObjectIds.filter(id => id !== null);
     }
 
-    // 4. Create Wallpaper with the Tag IDs
     const newWallpaper = await Wallpaper.create({
-        imgLink: url,
+        name: sanitizedName,
+        imgLink: cloudinaryResponse.url,
         categoryID: categoryData._id,
-        tagsID: tagObjectIds // Save the array of ObjectIds
+        tagsID: tagObjectIds
     });
 
     if (newWallpaper) {
         return res.status(200).json(
             new ApiResponse(200, {
-                message: "Wallpaper Uploaded successfully",
+                message: "Wallpaper uploaded successfully",
                 wallpapers: [newWallpaper.imgLink],
             })
         );
     } else {
         return res.status(500).json(
-            new ApiResponse(500, { message: "Failed to upload wallpaper to database" })
+            new ApiResponse(500, undefined, "Failed to upload wallpaper to database")
         );
     }
 });
