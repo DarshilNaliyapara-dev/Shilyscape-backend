@@ -11,9 +11,8 @@ import { isAdmin } from "../middleware/role-check.middleware.js";
 
 const wallpaperRoute = Router();
 
-wallpaperRoute.route("/wallpapers")
-    .get(wallpaperFetch)
-    .post(Auth, isAdmin, uploadLimiter, upload.single("file"), wallpaperUpload);
+wallpaperRoute.route("/wallpapers").get(wallpaperFetch)
+wallpaperRoute.route("/wallpapers").post(Auth, isAdmin, uploadLimiter, upload.single("file"), wallpaperUpload);
 wallpaperRoute.route("/categories").get(categoryData);
 
 export default wallpaperRoute;

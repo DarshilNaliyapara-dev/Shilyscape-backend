@@ -43,16 +43,14 @@ const UserSchema = new mongoose.Schema(
     avatarUrl: {
       type: String,
     },
-    refreshToken: {
-      type: String,
-    },
     tokenVersion: {
       type: Number,
-      default: () => Date.now()
+      default: 0
     }
   },
   { timestamps: true }
 );
+
 UserSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
 
@@ -67,9 +65,10 @@ UserSchema.methods.isPasswordCorrect = async function (password) {
 UserSchema.methods.generateAccessToken = async function () {
   return jwt.sign(
     {
-      _id: this._id,
+      id: this.id,
       email: this.email,
       username: this.userName,
+      tokenVersion: this.tokenVersion
     },
     process.env.ACCESS_TOKEN_SECRET,
     {
@@ -81,7 +80,8 @@ UserSchema.methods.generateAccessToken = async function () {
 UserSchema.methods.generateRefreshToken = async function () {
   return jwt.sign(
     {
-      _id: this._id,
+      id: this.id,
+      tokenVersion: this.tokenVersion
     },
     process.env.REFRESH_TOKEN_SECRET,
     {
@@ -94,7 +94,6 @@ UserSchema.methods.toJSON = function () {
   const user = this.toObject();
 
   delete user.password;
-  delete user.refreshToken;
   delete user.tokenVersion;
 
   return user;

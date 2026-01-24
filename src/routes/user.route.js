@@ -34,7 +34,7 @@ userRoute.route("/update").post(
     ]),
     updateUser
 );
-userRoute.route("/refresh-accesstoken").post(accessTokenRefresh);
+userRoute.route("/refreshtoken").post(accessTokenRefresh);
 userRoute.route("/currentuser").get(Auth, getCurrentUser);
-userRoute.route("/users").get(Auth,isAdmin,getAllUsers)
+userRoute.route("/users").get(Auth, isAdmin, getAllUsers)
 export default userRoute;

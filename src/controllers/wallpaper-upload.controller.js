@@ -1,46 +1,25 @@
+import { prisma } from "../database/index.js";
 import { asyncHandler } from "../utils/async-handler.js";
-import { Wallpaper } from "../models/wallpaper.model.js";
-import { Category } from "../models/category.model.js";
 import { ApiResponse } from "../utils/api-response.js";
-import { Tag } from "../models/tag.model.js";
 import { uploadOnCloudinary } from "../utils/file-upload.js";
 
 const wallpaperUpload = asyncHandler(async (req, res, _) => {
-    const { name, category, file, tags } = req.body;
+    // 1. Get data from req.body (strings) and the file from req.file (buffer)
+    const { name, category, tags } = req.body;
+    const file = req.file; 
 
+    // 2. Validation (Multer already checked file size/type if you used the middleware)
     if (!category || !file || !name) {
         return res.status(400).json(
-            new ApiResponse(400, null, "Category, File, Name are required")
-        );
-    }
-
-    if (!file.startsWith('data:image/')) {
-        return res.status(400).json(
-            new ApiResponse(400, null, "Invalid file format. Must be an image.")
-        );
-    }
-
-    const base64Size = (file.length * 3) / 4;
-    const maxSize = 10 * 1024 * 1024;
-
-    if (base64Size > maxSize) {
-        return res.status(400).json(
-            new ApiResponse(400, null, "File too large. Maximum 10MB allowed.")
-        );
-    }
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
-    const mimeType = file.split(';')[0].split(':')[1];
-
-    if (!allowedTypes.includes(mimeType)) {
-        return res.status(400).json(
-            new ApiResponse(400, null, "Invalid image type. Only JPEG, PNG, GIF allowed.")
+            new ApiResponse(400, null, "Category, File, and Name are required")
         );
     }
 
     const sanitizedName = name.trim().slice(0, 100);
 
-    const categoryData = await Category.findOne({ name: category });
+    const categoryData = await prisma.category.findUnique({
+        where: { name: category }
+    });
 
     if (!categoryData) {
         return res.status(404).json(
@@ -48,7 +27,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
         );
     }
 
-    const cloudinaryResponse = await uploadOnCloudinary(file);
+    const cloudinaryResponse = await uploadOnCloudinary(file.buffer);
 
     if (!cloudinaryResponse || !cloudinaryResponse.url) {
         return res.status(500).json(
@@ -56,40 +35,50 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
         );
     }
 
-    let tagObjectIds = [];
-
-    if (tags && Array.isArray(tags) && tags.length > 0) {
-        const limitedTags = tags.slice(0, 10);
-
-        tagObjectIds = await Promise.all(
-            limitedTags.map(async (tagName) => {
-                const cleanName = tagName.trim().toLowerCase().slice(0, 50);
-
-                if (!/^[a-z0-9-]+$/i.test(cleanName)) {
-                    return null;
-                }
-
-                const tagDoc = await Tag.findOneAndUpdate(
-                    { name: cleanName },
-                    { name: cleanName },
-                    {
-                        upsert: true,
-                        new: true,
-                        setDefaultsOnInsert: true
-                    }
-                );
-                return tagDoc._id;
-            })
-        );
-
-        tagObjectIds = tagObjectIds.filter(id => id !== null);
+    // 5. Process Tags
+    let processedTags = [];
+    
+    // Parse tags because FormData sends them as a JSON string
+    let parsedTags = [];
+    try {
+        parsedTags = typeof tags === 'string' ? JSON.parse(tags) : tags;
+    } catch (e) {
+        parsedTags = [];
     }
 
-    const newWallpaper = await Wallpaper.create({
-        name: sanitizedName,
-        imgLink: cloudinaryResponse.url,
-        categoryID: categoryData._id,
-        tagsID: tagObjectIds
+    if (parsedTags && Array.isArray(parsedTags) && parsedTags.length > 0) {
+        const limitedTags = parsedTags.slice(0, 10);
+        const uniqueCleanTags = new Set();
+
+        limitedTags.forEach(tagName => {
+            const cleanName = tagName.trim().toLowerCase().slice(0, 50);
+            if (/^[a-z0-9-]+$/i.test(cleanName)) {
+                uniqueCleanTags.add(cleanName);
+            }
+        });
+
+        processedTags = Array.from(uniqueCleanTags).map(tagName => ({
+            where: { name: tagName },
+            create: { name: tagName }
+        }));
+    }
+
+    // 6. Create Wallpaper with Relations
+    const newWallpaper = await prisma.wallpaper.create({
+        data: {
+            name: sanitizedName,
+            imgLink: cloudinaryResponse.url,
+            category: {
+                connect: { id: categoryData.id }
+            },
+            tags: {
+                connectOrCreate: processedTags
+            }
+        },
+        include: {
+            tags: true,
+            category: true
+        }
     });
 
     if (newWallpaper) {

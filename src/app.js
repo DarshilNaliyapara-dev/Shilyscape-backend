@@ -16,6 +16,7 @@ app.use(
     origin: process.env.CORS_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
   })
 );
 
@@ -35,7 +36,7 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 app.use(cookieParser());
 
-app.use("/api/v1", wallpaperRoute);
 app.use("/api/v1/auth", userRoute);
+app.use("/api/v1", wallpaperRoute);
 
 export { app };
