@@ -18,10 +18,9 @@ const UserSchema = new mongoose.Schema(
     displayName: {
       type: String,
       required: true,
-      min: [3, "Enter longer UserName min is 3 ,got {VALUE}"],
+      min: [3, "Enter longer DisplayName min is 3 ,got {VALUE}"],
       max: [20],
       trim: true,
-      index: true,
     },
     email: {
       type: String,

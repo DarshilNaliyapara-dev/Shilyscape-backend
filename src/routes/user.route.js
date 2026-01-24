@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
     accessTokenRefresh,
+    getAllUsers,
     getCurrentUser,
     loginUser,
     logoutUser,
@@ -9,6 +10,7 @@ import {
 } from "../controllers/user.controller.js";
 import { upload } from "../middleware/multer.middleware.js";
 import { Auth } from "../middleware/auth.middleware.js";
+import { isAdmin } from "../middleware/role-check.middleware.js";
 const userRoute = Router();
 userRoute.route("/register").post(
     upload.fields([
@@ -34,4 +36,5 @@ userRoute.route("/update").post(
 );
 userRoute.route("/refresh-accesstoken").post(accessTokenRefresh);
 userRoute.route("/currentuser").get(Auth, getCurrentUser);
+userRoute.route("/users").get(Auth,isAdmin,getAllUsers)
 export default userRoute;

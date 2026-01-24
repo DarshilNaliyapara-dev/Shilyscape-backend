@@ -4,37 +4,46 @@ import { ApiError } from "../utils/api-error.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { uploadOnCloudinary } from "../utils/file-upload.js";
 import jwt from "jsonwebtoken";
+import { generateAccesandRefreshTokens, setCookies } from "../utils/set-cookies.js";
 
-const generateAccesandRefreshTokens = async (userId) => {
-    try {
-        const user = await User.findById(userId);
-        const accessToken = await user.generateAccessToken();
-        const refreshToken = await user.generateRefreshToken();
-        user.refreshToken = refreshToken;
-        await user.save({ validateBeforeSave: false });
-        return { accessToken, refreshToken };
-    } catch (error) {
-        throw new ApiError(500, "Something went wrong while generating refresh and access token");
-    }
-};
 
 const registerUser = asyncHandler(async (req, res, _) => {
-    const { email, password, displayName } = req.body;
+    const { userName, email, password, displayName } = req.body;
 
     if (
-        [email, password, displayName].some(
+        [email, password, displayName, userName].some(
             (fields) => fields?.trim() === ""
         )
     ) {
         throw new ApiError(400, "All fields are required!");
     }
+    const usernameRegex = /^[a-z][a-z0-9_]*$/;
+
+    if (!usernameRegex.test(userName)) {
+        return res.status(400).json({
+            message: "Username must start with a letter and can only contain letters, numbers, and underscores."
+        });
+    }
+
     const existornot = await User.findOne({
-        $or: [{ email }],
+        $or: [{ email }, { userName }],
     });
 
     if (existornot) {
-        return res.status(409)
-            .json({ message: "User with this email already exist" });
+        let errorMessage = "";
+
+        const emailExists = existornot.email === email;
+        const usernameExists = existornot.userName === userName;
+
+        if (emailExists && usernameExists) {
+            errorMessage = "Email and Username already exist";
+        } else if (emailExists) {
+            errorMessage = "User with this Email already exists";
+        } else {
+            errorMessage = "User with this Username already exists";
+        }
+
+        return res.status(409).json({ message: errorMessage });
     }
 
     const user = await User.create({
@@ -51,30 +60,7 @@ const registerUser = asyncHandler(async (req, res, _) => {
         throw new ApiError(500, "Somethig Went wrong while registring user");
     }
 
-    const { accessToken, refreshToken } = await generateAccesandRefreshTokens(
-        user._id
-    );
-
-    const options = {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
-        path: "/"
-    };
-
-    if (user) {
-        res
-            .status(200)
-            .cookie("accessToken", accessToken, options)
-            .cookie("refreshToken", refreshToken, options)
-            .json(
-                new ApiResponse(200, {
-                    user: createduser,
-                    message: "registered user",
-                    accessToken: accessToken,
-                })
-            );
-    }
+    setCookies(res,user, "Registration Successfull!!")
 });
 
 const loginUser = asyncHandler(async (req, res, _) => {
@@ -97,31 +83,9 @@ const loginUser = asyncHandler(async (req, res, _) => {
         });
     }
 
-    const { accessToken, refreshToken } = await generateAccesandRefreshTokens(
-        user._id
-    );
-
-    const options = {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
-        path: "/"
-    };
     const loggedInUser = await User.findById(user._id);
 
-    if (user) {
-        res
-            .status(200)
-            .cookie("accessToken", accessToken, options)
-            .cookie("refreshToken", refreshToken, options)
-            .json(
-                new ApiResponse(200, {
-                    user: loggedInUser,
-                    message: "Login Successfull!!!",
-                    accessToken: accessToken,
-                })
-            );
-    }
+    setCookies(res,loggedInUser,"Login Success!!")
 });
 
 const logoutUser = asyncHandler(async (req, res, _) => {
@@ -252,6 +216,24 @@ const getCurrentUser = asyncHandler(async (req, res, _) => {
         .json(new ApiResponse(200, req.user));
 });
 
+const getAllUsers = asyncHandler(async (req, res, _) => {
+    const data = req.body;
+    let users;
+    if (data.userName && data.userName.trim() !== "") {
+        users = await User.find({
+            userName: { $regex: data.userName, $options: "i" },
+        });
+
+        if (users.length === 0) {
+            return res.status(404).json(new ApiResponse(404, "No User found!!"));
+        } else {
+            return res
+                .status(200)
+                .json(new ApiResponse(200, "Users fetched successfully", users));
+        }
+    }
+});
+
 export {
     registerUser,
     loginUser,
@@ -259,4 +241,5 @@ export {
     updateUser,
     accessTokenRefresh,
     getCurrentUser,
+    getAllUsers
 };

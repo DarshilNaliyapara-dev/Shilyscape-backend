@@ -52,6 +52,7 @@ const wallpaperFetch = asyncHandler(async (req, res, _) => {
     res.status(200).json(
       new ApiResponse(200, {
         wallpapers: wallpapers.map((w) => ({
+          id: w._id,
           name: w.name,
           imgLink: w.imgLink,
           tags: (Array.isArray(w.tagsID)) 
