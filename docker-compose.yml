@@ -14,27 +14,5 @@ services:
      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
      - CLOUDINARY_CLOUD_NAME=dshc0qfus
      - DATABASE_URL=${DATABASE_URL}
-
-    depends_on:
-      db:
-          condition: service_healthy
-    command: sh -c "npx prisma migrate deploy && npm start"
-
-  # 2. The Database (Official Image)
-  db:
-    image: postgres:15-alpine
-    restart: always
-    environment:
-      POSTGRES_USER: darshil
-      POSTGRES_PASSWORD: dar/psql
-      POSTGRES_DB: shilyscape
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U darshil -d shilyscape"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-volumes:
-  postgres_data:
+    
+    command: sh -c "npm start"
