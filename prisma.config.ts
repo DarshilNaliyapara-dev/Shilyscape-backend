@@ -1,5 +1,5 @@
 import { defineConfig } from '@prisma/config';
-import 'dotenv/config'; // <--- THIS IS THE MISSING MAGIC LINE
+import 'dotenv/config';
 
 export default defineConfig({
   datasource: {

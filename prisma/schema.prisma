@@ -19,11 +19,12 @@ model User {
   email        String   @unique
   password     String
   role         Role     @default(user)
-  avatarUrl    String?  
+  avatarUrl    String?
   tokenVersion Int      @default(0)
-  
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  likes Like[]
 }
 
 model Wallpaper {
@@ -36,7 +37,19 @@ model Wallpaper {
   categoryId Int
   category   Category @relation(fields: [categoryId], references: [id])
 
-  tags Tag[]
+  tags       Tag[]
+  collection Collection[]
+  likes      Like[]
+}
+
+model Like {
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  wallpaper   Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
+  wallpaperId String
+  createdAt   DateTime  @default(now())
+
+  @@id([userId, wallpaperId])
 }
 
 model Category {
@@ -48,5 +61,13 @@ model Category {
 model Tag {
   id         Int         @id @default(autoincrement())
   name       String      @unique
+  wallpapers Wallpaper[]
+}
+
+model Collection {
+  id         Int         @id @default(autoincrement())
+  name       String      @unique
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
   wallpapers Wallpaper[]
 }

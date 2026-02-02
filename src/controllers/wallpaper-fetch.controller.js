@@ -3,10 +3,8 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 
 const wallpaperFetch = asyncHandler(async (req, res, _) => {
-  const { category, q } = req.query;
-  const page = parseInt(req.query.page) || 1;
-  const limit = 10;
-  const skip = (page - 1) * limit;
+  const { category, q, cursor, userId } = req.query;
+  const limit = parseInt(req.query.limit) || 10;
 
   let whereClause = {};
 
@@ -26,21 +24,35 @@ const wallpaperFetch = asyncHandler(async (req, res, _) => {
     };
   }
 
-  const [totalDocs, wallpapers] = await Promise.all([
-    prisma.wallpaper.count({ where: whereClause }),
-    prisma.wallpaper.findMany({
-      where: whereClause,
-      skip: skip,
-      take: limit,
-      orderBy: { id: 'desc' },
-      include: {
-        category: true,
-        tags: true
-      }
-    })
-  ]);
+  const includeOptions = {
+    category: true,
+    tags: true,
+    _count: {
+      select: { likes: true }
+    }
+  };
 
-  if (wallpapers) {
+  if (userId) {
+    includeOptions.likes = {
+      where: { userId: userId },
+      take: 1
+    };
+  }
+
+  const wallpapers = await prisma.wallpaper.findMany({
+    take: limit,
+    skip: cursor ? 1 : 0,
+    cursor: cursor ? { id: cursor } : undefined,
+    where: whereClause,
+    orderBy: { id: 'desc' },
+    include: includeOptions
+  });
+
+  const nextCursor = wallpapers.length === limit
+    ? wallpapers[wallpapers.length - 1].id
+    : null;
+
+  if (wallpapers.length > 0) {
     res.status(200).json(
       new ApiResponse(200, {
         wallpapers: wallpapers.map((w) => ({
@@ -48,17 +60,20 @@ const wallpaperFetch = asyncHandler(async (req, res, _) => {
           name: w.name,
           imgLink: w.imgLink,
           tags: w.tags.map(tag => tag.name),
-          category: w.category?.name || null
+          category: w.category?.name || null,
+          likes: {
+            isLiked: userId ? (w.likes && w.likes.length > 0) : false,
+            count: w._count.likes
+          }
         })),
         pagination: {
-          currentPage: page,
-          totalPages: Math.ceil(totalDocs / limit),
-          totalDocs
+          nextCursor,
+          hasMore: nextCursor !== null
         }
       })
     );
   } else {
-    res.status(404).json(new ApiResponse(404, { message: "No wallpapers found" }));
+    res.status(200).json(new ApiResponse(200, { wallpapers: [], pagination: { nextCursor: null, hasMore: false } }));
   }
 });
 
