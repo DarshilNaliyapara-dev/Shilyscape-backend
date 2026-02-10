@@ -25,6 +25,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   likes Like[]
+  collection Collection[]
 }
 
 model Wallpaper {
@@ -43,10 +44,12 @@ model Wallpaper {
 }
 
 model Like {
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId      String
-  wallpaper   Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
   wallpaperId String
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallpaper   Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
+  
   createdAt   DateTime  @default(now())
 
   @@id([userId, wallpaperId])
@@ -66,7 +69,9 @@ model Tag {
 
 model Collection {
   id         Int         @id @default(autoincrement())
-  name       String      @unique
+  name       String      
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String   
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
   wallpapers Wallpaper[]

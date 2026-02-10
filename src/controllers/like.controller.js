@@ -8,7 +8,7 @@ import { asyncHandler } from "../utils/async-handler.js";
  */
 const likeWallpaper = asyncHandler(async (req, res, next) => {
     const { wallpaperId } = req.params;
-    const { userId } = req.body;
+    const { userId } = req.query;
 
     if (!userId || !wallpaperId) {
         return res.status(400).json({ success: false, message: "Missing userId or wallpaperId" });

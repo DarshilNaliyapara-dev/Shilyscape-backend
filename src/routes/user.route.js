@@ -24,7 +24,7 @@ userRoute.route("/register").post(
 
 userRoute.route("/login").post(loginUser);
 userRoute.route("/logout").post(Auth, logoutUser);
-userRoute.route("/update").post(
+userRoute.route("/update-profile").post(
     Auth,
     upload.fields([
         {
@@ -34,7 +34,7 @@ userRoute.route("/update").post(
     ]),
     updateUser
 );
-userRoute.route("/refreshtoken").post(accessTokenRefresh);
-userRoute.route("/currentuser").get(Auth, getCurrentUser);
+userRoute.route("/refresh-token").post(accessTokenRefresh);
+userRoute.route("/me").get(Auth, getCurrentUser);
 userRoute.route("/users").get(Auth, isAdmin, getAllUsers)
 export default userRoute;

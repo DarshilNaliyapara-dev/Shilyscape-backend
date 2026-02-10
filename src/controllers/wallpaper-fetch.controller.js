@@ -77,7 +77,7 @@ const wallpaperFetch = asyncHandler(async (req, res, _) => {
   }
 });
 
-const categoryData = asyncHandler(async (req, res, _) => {
+const getCategoryData = asyncHandler(async (req, res, _) => {
   const categories = await prisma.category.findMany({
     orderBy: { name: 'asc' }
   });
@@ -93,4 +93,4 @@ const categoryData = asyncHandler(async (req, res, _) => {
   }
 });
 
-export { wallpaperFetch, categoryData };
+export { wallpaperFetch, getCategoryData };

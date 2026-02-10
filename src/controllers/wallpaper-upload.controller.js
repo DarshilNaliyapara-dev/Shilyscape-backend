@@ -6,7 +6,7 @@ import { uploadOnCloudinary } from "../utils/file-upload.js";
 const wallpaperUpload = asyncHandler(async (req, res, _) => {
     // 1. Get data from req.body (strings) and the file from req.file (buffer)
     const { name, category, tags } = req.body;
-    const file = req.file; 
+    const file = req.file;
 
     // 2. Validation (Multer already checked file size/type if you used the middleware)
     if (!category || !file || !name) {
@@ -37,7 +37,7 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
 
     // 5. Process Tags
     let processedTags = [];
-    
+
     // Parse tags because FormData sends them as a JSON string
     let parsedTags = [];
     try {
@@ -63,7 +63,6 @@ const wallpaperUpload = asyncHandler(async (req, res, _) => {
         }));
     }
 
-    // 6. Create Wallpaper with Relations
     const newWallpaper = await prisma.wallpaper.create({
         data: {
             name: sanitizedName,
