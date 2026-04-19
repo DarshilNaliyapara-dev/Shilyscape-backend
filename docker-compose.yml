@@ -15,4 +15,4 @@ services:
      - CLOUDINARY_CLOUD_NAME=dshc0qfus
      - DATABASE_URL=${DATABASE_URL}
     
-    command: sh -c "npm start"
+    command: sh -c "npm start --production"
